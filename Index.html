@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Embarquement — ne rien oublier</title>
+<style>
+:root{
+  --ink:#0b1220;--ink-2:#141f36;--ink-3:#223151;--ink-4:#2c3e63;
+  --amber:#e8a33d;--amber-soft:#3a2e18;
+  --paper:#f4f1ea;--muted:#93a3c2;--muted-2:#6b7c9f;
+  --ok:#4caf7d;--ok-soft:#173226;--danger:#e0685a;
+  --r-lg:20px;--r-md:14px;--r-sm:10px;
+  --shadow: 0 8px 24px rgba(0,0,0,.35);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--paper);
+  font-family:-apple-system,"SF Pro Text",Roboto,system-ui,sans-serif;}
+body{padding-bottom:calc(90px + var(--safe-b));}
+.app-header{position:sticky;top:0;z-index:5;padding:calc(16px + var(--safe-t)) 20px 14px;
+  background:linear-gradient(var(--ink) 70%, transparent);backdrop-filter:blur(6px);}
+.app-header__mark{display:block;font-weight:800;letter-spacing:.01em;font-size:1.5rem;}
+.app-header__sub{display:block;font-size:.82rem;color:var(--muted);margin-top:2px;}
+main{max-width:480px;margin:0 auto;padding:6px 16px 8px;}
+
+.empty-state{color:var(--muted);text-align:center;padding:60px 20px;line-height:1.6;font-size:.95rem;}
+.empty-state__emoji{font-size:2.4rem;display:block;margin-bottom:12px;}
+
+/* ---- Cartes de listes (façon Google Tasks / Reminders) ---- */
+.lists-grid{display:grid;gap:10px;margin-bottom:14px;}
+.list-card{display:flex;align-items:center;gap:14px;background:var(--ink-2);border:1px solid var(--ink-3);
+  border-radius:var(--r-md);padding:16px;color:var(--paper);text-align:left;cursor:pointer;width:100%;
+  font-family:inherit;transition:background .15s ease, transform .1s ease;}
+.list-card:active{transform:scale(.98);background:var(--ink-3);}
+.list-card__ring{position:relative;width:40px;height:40px;flex-shrink:0;}
+.list-card__ring svg{transform:rotate(-90deg);width:40px;height:40px;}
+.list-card__ring circle{fill:none;stroke-width:3.5;}
+.list-card__ring .bg{stroke:var(--ink-4);}
+.list-card__ring .fg{stroke:var(--amber);stroke-linecap:round;transition:stroke-dashoffset .3s ease;}
+.list-card__body{flex:1;min-width:0;}
+.list-card__title{font-weight:600;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.list-card__meta{font-size:.82rem;color:var(--muted);margin-top:2px;display:flex;gap:8px;align-items:center;}
+.pin{color:var(--amber);}
+.chev{color:var(--muted-2);font-size:1.2rem;}
+
+/* ---- Boutons flottants (FAB) — pattern natif ---- */
+.fab{position:fixed;right:20px;bottom:calc(24px + var(--safe-b));z-index:20;
+  width:58px;height:58px;border-radius:50%;background:var(--amber);color:var(--ink);
+  border:none;font-size:1.7rem;font-weight:400;box-shadow:0 6px 20px rgba(232,163,61,.4);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.fab:active{transform:scale(.94);}
+
+/* ---- Header détail liste ---- */
+.list-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.list-header h1{flex:1;font-size:1.3rem;font-weight:700;margin:0;overflow-wrap:anywhere;}
+.icon-btn{background:transparent;border:none;color:var(--paper);border-radius:50%;width:40px;height:40px;
+  font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.icon-btn:active{background:var(--ink-3);}
+
+.progress-track{height:5px;background:var(--ink-3);border-radius:4px;overflow:hidden;margin-bottom:6px;}
+.progress-fill{height:100%;background:var(--ok);width:0%;transition:width .3s ease;}
+.progress-label{font-size:.82rem;color:var(--muted);margin:0 0 18px;}
+
+.items{list-style:none;margin:0 0 20px;padding:0;display:flex;flex-direction:column;gap:2px;}
+.item{display:flex;align-items:center;gap:14px;background:transparent;border-bottom:1px solid var(--ink-3);
+  padding:13px 2px;}
+.item__check{width:26px;height:26px;flex-shrink:0;border-radius:50%;border:2px solid var(--muted-2);
+  background:transparent;cursor:pointer;position:relative;padding:0;transition:all .15s ease;}
+.item--checked .item__check{border-color:var(--ok);background:var(--ok);}
+.item--checked .item__check::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;color:var(--ink);font-weight:700;font-size:.85rem;}
+.item__label{flex:1;font-size:1rem;}
+.item--checked .item__label{color:var(--muted-2);text-decoration:line-through;opacity:.85;}
+.item__delete{background:none;border:none;color:var(--muted-2);font-size:.95rem;cursor:pointer;padding:6px;opacity:.6;}
+.item__delete:active{opacity:1;color:var(--danger);}
+
+.list-actions{display:flex;justify-content:center;margin-bottom:16px;}
+.ghost-btn{background:transparent;border:1px solid var(--ink-3);color:var(--muted);border-radius:999px;
+  padding:10px 18px;font-size:.85rem;cursor:pointer;}
+.ghost-btn--danger{border-color:var(--danger);color:var(--danger);}
+
+.place-panel{border:1px solid var(--ink-3);border-radius:var(--r-md);padding:2px 16px 16px;background:var(--ink-2);}
+.place-panel summary{cursor:pointer;padding:14px 0;font-weight:600;list-style:none;font-size:.95rem;}
+.place-panel summary::-webkit-details-marker{display:none;}
+.place-summary{color:var(--muted);font-size:.87rem;line-height:1.5;margin:0 0 12px;}
+.radius-label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:14px;}
+.radius-label input[type=range]{width:100%;margin-top:10px;accent-color:var(--amber);}
+.place-actions{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;}
+.place-note{font-size:.76rem;color:var(--muted-2);line-height:1.5;margin:8px 0 0;}
+
+/* ---- Bottom sheet (pattern natif : feuille qui glisse depuis le bas) ---- */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;
+  opacity:0;pointer-events:none;transition:opacity .2s ease;}
+.sheet-overlay.open{opacity:1;pointer-events:auto;}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--ink-2);
+  border-radius:22px 22px 0 0;padding:10px 20px calc(20px + var(--safe-b));
+  max-width:480px;margin:0 auto;transform:translateY(100%);transition:transform .25s cubic-bezier(.32,.72,0,1);
+  box-shadow:var(--shadow);}
+.sheet.open{transform:translateY(0);}
+.sheet__handle{width:36px;height:4px;background:var(--ink-4);border-radius:4px;margin:4px auto 14px;}
+.sheet__title{font-size:1.1rem;font-weight:700;margin:0 0 14px;}
+.tabs{display:flex;background:var(--ink);border-radius:12px;padding:3px;margin-bottom:16px;}
+.tab{flex:1;border:none;background:transparent;color:var(--muted);padding:9px 0;border-radius:9px;
+  font-size:.87rem;font-weight:600;cursor:pointer;}
+.tab.active{background:var(--ink-3);color:var(--paper);}
+.sheet input[type=text], .sheet textarea{width:100%;background:var(--ink);border:1px solid var(--ink-4);
+  border-radius:var(--r-sm);padding:14px;color:var(--paper);font-size:1rem;font-family:inherit;resize:vertical;}
+.sheet textarea{min-height:140px;line-height:1.5;}
+.sheet input[type=text]:focus, .sheet textarea:focus{outline:2px solid var(--amber);outline-offset:1px;}
+.sheet__hint{font-size:.78rem;color:var(--muted-2);margin:8px 0 0;line-height:1.5;}
+.sheet__primary{width:100%;background:var(--amber);color:var(--ink);border:none;border-radius:var(--r-sm);
+  font-weight:700;padding:15px;font-size:1rem;cursor:pointer;margin-top:16px;}
+.sheet__primary:active{transform:scale(.98);}
+.sheet-pane{display:none;}
+.sheet-pane.active{display:block;}
+
+[hidden]{display:none!important;}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <span class="app-header__mark">Embarquement</span>
+  <span class="app-header__sub">contrôle avant départ</span>
+</header>
+
+<main>
+  <section id="home-view">
+    <p id="empty-state" class="empty-state" hidden>
+      <span class="empty-state__emoji">🧳</span>
+      Aucune liste pour l'instant.<br/>Touche le bouton + pour créer ta première checklist.
+    </p>
+    <div id="lists-grid" class="lists-grid"></div>
+  </section>
+
+  <section id="list-view" hidden>
+    <div class="list-header">
+      <button id="back-btn" type="button" class="icon-btn" aria-label="Retour">←</button>
+      <h1 id="list-title">Liste</h1>
+      <button id="delete-list-btn" type="button" class="icon-btn" aria-label="Supprimer">🗑</button>
+    </div>
+    <div class="progress-track"><div id="list-progress-bar" class="progress-fill"></div></div>
+    <p id="list-progress-label" class="progress-label"></p>
+    <ul id="items" class="items"></ul>
+    <div class="list-actions">
+      <button id="reset-btn" type="button" class="ghost-btn">Tout décocher</button>
+    </div>
+    <details class="place-panel" style="margin-bottom:12px;">
+      <summary>⏰ Rappel quotidien</summary>
+      <p id="reminder-summary" class="place-summary"></p>
+      <label class="radius-label" style="margin-bottom:12px;">Heure du rappel
+        <input id="reminder-time" type="time" style="width:100%;margin-top:8px;background:var(--ink);border:1px solid var(--ink-4);border-radius:var(--r-sm);padding:12px;color:var(--paper);font-size:1rem;" />
+      </label>
+      <div class="place-actions">
+        <button id="reminder-set-btn" type="button" class="ghost-btn">Activer ce rappel</button>
+        <button id="reminder-clear-btn" type="button" class="ghost-btn ghost-btn--danger" hidden>Désactiver</button>
+      </div>
+      <p class="place-note">Fonctionne tant que l'appli est ouverte (même en arrière-plan). Pour un rappel fiable appli fermée, il faudra héberger l'appli en ligne.</p>
+    </details>
+    <details class="place-panel">
+      <summary>📍 Rappel géolocalisé (optionnel)</summary>
+      <p id="place-summary" class="place-summary"></p>
+      <label class="radius-label">Rayon : <span id="radius-value">150 m</span>
+        <input id="radius-input" type="range" min="50" max="500" step="10" value="150" />
+      </label>
+      <div class="place-actions">
+        <button id="place-set-btn" type="button" class="ghost-btn">Utiliser ma position actuelle</button>
+        <button id="place-clear-btn" type="button" class="ghost-btn ghost-btn--danger" hidden>Retirer le rappel</button>
+      </div>
+      <p class="place-note">⚠️ Depuis un fichier ouvert directement (sans hébergement), la géolocalisation peut être bloquée par le téléphone. Cette fonction sera fiabilisée une fois l'app mise en ligne.</p>
+    </details>
+  </section>
+</main>
+
+<button id="fab" class="fab" type="button" aria-label="Ajouter">+</button>
+
+<!-- BOTTOM SHEET : nouvelle liste -->
+<div id="sheet-overlay" class="sheet-overlay"></div>
+
+<div id="sheet-list" class="sheet" role="dialog" aria-label="Nouvelle liste">
+  <div class="sheet__handle"></div>
+  <p class="sheet__title">Nouvelle liste</p>
+  <form id="new-list-form">
+    <input id="new-list-input" type="text" placeholder="Ex. Sac de sport" autocomplete="off" maxlength="60" required />
+    <button class="sheet__primary" type="submit">Créer la liste</button>
+  </form>
+</div>
+
+<!-- BOTTOM SHEET : ajouter des éléments -->
+<div id="sheet-item" class="sheet" role="dialog" aria-label="Ajouter des éléments">
+  <div class="sheet__handle"></div>
+  <div class="tabs">
+    <button type="button" class="tab active" data-pane="pane-single">Un élément</button>
+    <button type="button" class="tab" data-pane="pane-paste">Coller une liste</button>
+  </div>
+
+  <div id="pane-single" class="sheet-pane active">
+    <form id="new-item-form">
+      <input id="new-item-input" type="text" placeholder="Ex. Clés" autocomplete="off" maxlength="60" required />
+      <button class="sheet__primary" type="submit">Ajouter</button>
+    </form>
+  </div>
+
+  <div id="pane-paste" class="sheet-pane">
+    <textarea id="paste-input" placeholder="Colle ou écris ta liste, une ligne = un élément.
+
+Ex.
+Passeport
+Chargeur
+Lunettes de soleil"></textarea>
+    <p class="sheet__hint">Chaque ligne devient une case à cocher. Les tirets, puces ou numéros en début de ligne sont retirés automatiquement.</p>
+    <button id="paste-submit" class="sheet__primary" type="button">Transformer en checklist</button>
+  </div>
+</div>
+
+<script>
+// ---- stockage ----
+const KEY = "embarquement:lists:v1";
+function loadLists(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):[];}catch(e){return [];}}
+function saveLists(l){try{localStorage.setItem(KEY, JSON.stringify(l));}catch(e){}}
+
+// ---- modèles ----
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function createList(name){return {id:uid(), name:name.trim(), items:[], place:null, createdAt:Date.now()};}
+function createItem(label){return {id:uid(), label:label.trim(), checked:false};}
+function progress(list){const total=list.items.length; const done=list.items.filter(i=>i.checked).length; return {done,total};}
+
+// ---- état ----
+let lists = loadLists();
+let currentListId = null;
+
+// ---- DOM ----
+const homeView=document.getElementById("home-view"), listView=document.getElementById("list-view");
+const listsGrid=document.getElementById("lists-grid"), emptyState=document.getElementById("empty-state");
+const newListForm=document.getElementById("new-list-form"), newListInput=document.getElementById("new-list-input");
+const backBtn=document.getElementById("back-btn"), listTitle=document.getElementById("list-title");
+const listProgressBar=document.getElementById("list-progress-bar"), listProgressLabel=document.getElementById("list-progress-label");
+const itemsEl=document.getElementById("items");
+const newItemForm=document.getElementById("new-item-form"), newItemInput=document.getElementById("new-item-input");
+const resetBtn=document.getElementById("reset-btn"), deleteListBtn=document.getElementById("delete-list-btn");
+const placeSummary=document.getElementById("place-summary"), placeSetBtn=document.getElementById("place-set-btn");
+const placeClearBtn=document.getElementById("place-clear-btn"), radiusInput=document.getElementById("radius-input"), radiusValue=document.getElementById("radius-value");
+const reminderSummary=document.getElementById("reminder-summary"), reminderTimeInput=document.getElementById("reminder-time");
+const reminderSetBtn=document.getElementById("reminder-set-btn"), reminderClearBtn=document.getElementById("reminder-clear-btn");
+
+// FAB + bottom sheets
+const fab=document.getElementById("fab");
+const sheetOverlay=document.getElementById("sheet-overlay");
+const sheetList=document.getElementById("sheet-list");
+const sheetItem=document.getElementById("sheet-item");
+const tabs=document.querySelectorAll(".tab");
+const pasteInput=document.getElementById("paste-input");
+const pasteSubmit=document.getElementById("paste-submit");
+
+function openSheet(sheet){
+  sheetOverlay.classList.add("open");
+  sheet.classList.add("open");
+  const input = sheet.querySelector("input[type=text]");
+  if(input) setTimeout(()=>input.focus(), 250);
+}
+function closeSheets(){
+  sheetOverlay.classList.remove("open");
+  sheetList.classList.remove("open");
+  sheetItem.classList.remove("open");
+}
+sheetOverlay.addEventListener("click", closeSheets);
+
+fab.addEventListener("click", ()=>{
+  if(currentListId===null){ openSheet(sheetList); }
+  else { openSheet(sheetItem); }
+});
+
+tabs.forEach(tab=>{
+  tab.addEventListener("click", ()=>{
+    tabs.forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    document.querySelectorAll(".sheet-pane").forEach(p=>p.classList.remove("active"));
+    document.getElementById(tab.dataset.pane).classList.add("active");
+  });
+});
+
+function parsePastedText(text){
+  return text
+    .split("\n")
+    .map(line => line.replace(/^\s*([-*•‣]|\d+[.)])\s*/, "").trim())
+    .filter(line => line.length > 0);
+}
+
+pasteSubmit.addEventListener("click", ()=>{
+  const lines = parsePastedText(pasteInput.value);
+  if(lines.length===0) return;
+  const list=getCurrentList();
+  lines.forEach(label => list.items.push(createItem(label)));
+  persist();
+  pasteInput.value="";
+  closeSheets();
+  renderList();
+});
+
+function persist(){saveLists(lists);}
+function getCurrentList(){return lists.find(l=>l.id===currentListId)||null;}
+function escapeHtml(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+
+function renderHome(){
+  listsGrid.innerHTML="";
+  emptyState.hidden = lists.length>0;
+  for(const list of lists){
+    const {done,total}=progress(list);
+    const pct = total ? done/total : 0;
+    const circumference = 2*Math.PI*17;
+    const offset = circumference*(1-pct);
+    const card=document.createElement("button");
+    card.className="list-card"; card.type="button";
+    card.innerHTML=`
+      <span class="list-card__ring">
+        <svg viewBox="0 0 40 40">
+          <circle class="bg" cx="20" cy="20" r="17"></circle>
+          <circle class="fg" cx="20" cy="20" r="17" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"></circle>
+        </svg>
+      </span>
+      <span class="list-card__body">
+        <span class="list-card__title">${escapeHtml(list.name)}</span>
+        <span class="list-card__meta"><span>${total?`${done}/${total}`:"vide"}</span>${list.place?'<span class="pin">📍</span>':""}</span>
+      </span>
+      <span class="chev">›</span>`;
+    card.addEventListener("click",()=>openList(list.id));
+    listsGrid.appendChild(card);
+  }
+}
+
+function renderList(){
+  const list=getCurrentList();
+  if(!list) return goHome();
+  listTitle.textContent=list.name;
+  const {done,total}=progress(list);
+  listProgressLabel.textContent = total?`${done} / ${total}`:"Ajoute ton premier élément";
+  listProgressBar.style.width = total?`${(done/total)*100}%`:"0%";
+  itemsEl.innerHTML="";
+  for(const item of list.items){
+    const row=document.createElement("li");
+    row.className="item"+(item.checked?" item--checked":"");
+    row.innerHTML=`<button type="button" class="item__check" aria-label="Cocher ${escapeHtml(item.label)}"></button>
+      <span class="item__label">${escapeHtml(item.label)}</span>
+      <button type="button" class="item__delete" aria-label="Supprimer">✕</button>`;
+    row.querySelector(".item__check").addEventListener("click",()=>{item.checked=!item.checked;persist();renderList();});
+    row.querySelector(".item__delete").addEventListener("click",()=>{list.items=list.items.filter(i=>i.id!==item.id);persist();renderList();});
+    itemsEl.appendChild(row);
+  }
+  renderPlaceSection(list);
+}
+
+function renderPlaceSection(list){
+  if(list.place){
+    placeSummary.textContent=`Rappel activé : notification si tu t'éloignes de plus de ${list.place.radius} m de "${list.place.name}".`;
+    placeSetBtn.textContent="Mettre à jour avec ma position actuelle";
+    placeClearBtn.hidden=false;
+  } else {
+    placeSummary.textContent="Aucun rappel géolocalisé pour cette liste.";
+    placeSetBtn.textContent="Utiliser ma position actuelle";
+    placeClearBtn.hidden=true;
+  }
+  if(list.reminderTime){
+    reminderSummary.textContent=`Rappel actif tous les jours à ${list.reminderTime}, tant que l'appli reste ouverte.`;
+    reminderTimeInput.value=list.reminderTime;
+    reminderClearBtn.hidden=false;
+  } else {
+    reminderSummary.textContent="Aucun rappel quotidien pour cette liste.";
+    reminderClearBtn.hidden=true;
+  }
+}
+
+function openList(id){currentListId=id; homeView.hidden=true; listView.hidden=false; renderList();}
+function goHome(){currentListId=null; listView.hidden=true; homeView.hidden=false; renderHome();}
+
+newListForm.addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=newListInput.value.trim();
+  if(!name) return;
+  const list=createList(name);
+  lists.push(list); persist();
+  newListInput.value="";
+  closeSheets();
+  renderHome(); openList(list.id);
+});
+
+backBtn.addEventListener("click", goHome);
+
+newItemForm.addEventListener("submit",e=>{
+  e.preventDefault();
+  const label=newItemInput.value.trim();
+  if(!label) return;
+  const list=getCurrentList();
+  list.items.push(createItem(label));
+  persist(); newItemInput.value="";
+  closeSheets();
+  renderList();
+});
+
+resetBtn.addEventListener("click",()=>{
+  const list=getCurrentList();
+  list.items.forEach(i=>i.checked=false);
+  persist(); renderList();
+});
+
+deleteListBtn.addEventListener("click",()=>{
+  const list=getCurrentList();
+  if(!confirm(`Supprimer la liste "${list.name}" ?`)) return;
+  lists=lists.filter(l=>l.id!==list.id);
+  persist(); goHome();
+});
+
+placeSetBtn.addEventListener("click",()=>{
+  const list=getCurrentList();
+  if(!("geolocation" in navigator)){ alert("Géolocalisation indisponible sur cet appareil/navigateur."); return; }
+  placeSetBtn.disabled=true; placeSetBtn.textContent="Localisation en cours…";
+  navigator.geolocation.getCurrentPosition(
+    pos=>{
+      const radius=Number(radiusInput.value)||150;
+      list.place={id:list.id+":place", name:list.name, lat:pos.coords.latitude, lng:pos.coords.longitude, radius};
+      persist(); renderPlaceSection(list);
+      placeSetBtn.disabled=false;
+    },
+    err=>{
+      alert("Impossible de récupérer ta position (autorisation refusée, ou géoloc bloquée en mode fichier local).");
+      placeSetBtn.disabled=false; renderPlaceSection(list);
+    },
+    {enableHighAccuracy:true, timeout:10000}
+  );
+});
+
+placeClearBtn.addEventListener("click",()=>{
+  const list=getCurrentList();
+  list.place=null; persist(); renderPlaceSection(list);
+});
+
+radiusInput.addEventListener("input",()=>{ radiusValue.textContent=`${radiusInput.value} m`; });
+
+// ---- Rappel quotidien à heure fixe ----
+async function ensureNotifPermission(){
+  if(!("Notification" in window)) { alert("Les notifications ne sont pas disponibles sur ce navigateur."); return false; }
+  if(Notification.permission==="granted") return true;
+  if(Notification.permission==="denied") { alert("Notifications bloquées. Autorise-les dans les réglages du navigateur pour ce site."); return false; }
+  const perm = await Notification.requestPermission();
+  return perm==="granted";
+}
+
+reminderSetBtn.addEventListener("click", async ()=>{
+  const list=getCurrentList();
+  const time = reminderTimeInput.value;
+  if(!time){ alert("Choisis une heure."); return; }
+  const ok = await ensureNotifPermission();
+  if(!ok) return;
+  list.reminderTime = time;
+  list.lastReminderDate = null;
+  persist();
+  renderPlaceSection(list);
+});
+
+reminderClearBtn.addEventListener("click", ()=>{
+  const list=getCurrentList();
+  list.reminderTime = null;
+  list.lastReminderDate = null;
+  persist();
+  renderPlaceSection(list);
+});
+
+function todayKey(){
+  const d=new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+function checkDailyReminders(){
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  const now=new Date();
+  const hh=String(now.getHours()).padStart(2,"0");
+  const mm=String(now.getMinutes()).padStart(2,"0");
+  const nowStr=`${hh}:${mm}`;
+  for(const list of lists){
+    if(!list.reminderTime) continue;
+    if(list.reminderTime!==nowStr) continue;
+    if(list.lastReminderDate===todayKey()) continue;
+    const {done,total}=progress(list);
+    if(total===0) continue;
+    list.lastReminderDate=todayKey();
+    persist();
+    const remaining = total-done;
+    const n = new Notification("Embarquement — " + list.name, {
+      body: remaining>0 ? `Il te reste ${remaining} élément${remaining>1?"s":""} non coché${remaining>1?"s":""}.` : "Tout est prêt !",
+      tag: "reminder-"+list.id,
+    });
+    n.onclick = ()=>{
+      window.focus();
+      openList(list.id);
+      n.close();
+    };
+  }
+}
+setInterval(checkDailyReminders, 20000);
+
+renderHome();
+</script>
+</body>
+</html>
